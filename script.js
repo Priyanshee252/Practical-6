@@ -159,6 +159,15 @@ function clearStatus() {
   elements.status.textContent = "";
 }
 
+function isFileProtocol() {
+  return window.location.protocol === "file:";
+}
+
+function showNotice(message) {
+  elements.status.className = "status notice";
+  elements.status.textContent = message;
+}
+
 function showError(message) {
   elements.status.className = "status error";
   elements.status.textContent = message + " Showing offline packages instead.";
@@ -183,7 +192,7 @@ async function fetchJson(url) {
     }
     return await response.json();
   } catch (error) {
-    throw new Error("Could not load " + url + ". " + error.message);
+    throw new Error("Could not load " + url + ". " + error.message.replace(/\.?$/, "."));
   }
 }
 
@@ -242,7 +251,14 @@ function loadData(next) {
     },
     function (error) {
       allPackages = fallbackPackages;
-      showError(error.message);
+      if (isFileProtocol()) {
+        showNotice(
+          "This page was opened directly from a file, and browsers block fetch() for local files. " +
+          "Showing built-in packages. Run the folder with Live Server to load packages.json."
+        );
+      } else {
+        showError(error.message);
+      }
       next();
     }
   );
